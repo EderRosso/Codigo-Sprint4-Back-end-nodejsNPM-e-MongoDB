@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 10 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 20 concluídas)
 
 ---
 
@@ -64,6 +64,16 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **08** | 23/11/2026 | **Route Handlers (`GET` e `POST`)** | `@Get()`, `@Post()`, filtros com `@Query()`, leitura de corpo JSON com `@Body()`, classes **DTO** e `@HttpCode(204)` | [`aula08/`](./aula08) |
 | **09** | 24/11/2026 | **Route Handlers (`PUT`, `PATCH` e `DELETE`)** | CRUD completo em memória com `Service`, `@Param('id')`, substituição (`@Put`) vs atualização parcial (`@Patch`), `@Delete`, `NotFoundException` e *Soft Delete* | [`aula09/`](./aula09) |
 | **10** | 25/11/2026 | **Rotas Dinâmicas (`Params`, `Query` e `ParseIntPipe`)** | Validação e conversão automática de parâmetros com `ParseIntPipe` (erro `400`), múltiplos filtros `@Query()` e rotas aninhadas (`:paiId/itens/:filhoId`) | [`aula10/`](./aula10) |
+| **11** | 26/11/2026 | **Upload de Imagens e Mídia (`Multer` e `FileInterceptor`)** | `multipart/form-data`, `FileInterceptor`, `@UploadedFile()`, `diskStorage` com `randomUUID()`, validação com `ParseFilePipe` (`MaxFileSizeValidator`, `FileTypeValidator`) e arquivos estáticos (`useStaticAssets`) | [`aula11/`](./aula11) |
+| **12** | 27/11/2026 | **Request e Response Avançados (`Headers` e `Cookies`)** | Leitura com `@Headers()` e `@Ip()`, escrita de headers com `@Header()` e `@Res({ passthrough: true })`, `Cache-Control`, `X-Total-Count`, `Location`, Cookies seguros (`HttpOnly`, `Secure`, `SameSite`) e proteção por `x-api-key` (`UnauthorizedException`) | [`aula12/`](./aula12) |
+| **13** | 30/11/2026 | **Middlewares e Interceptação (`NestMiddleware` e `next()`)** | Ciclo de vida da requisição (`Middleware` → `Guard` → `Interceptor` → `Pipe` → `Handler`), `nest g mi`, `LoggerMiddleware` com `res.on('finish')`, `NestModule` e `MiddlewareConsumer` (`forRoutes('*')`, `AdminController` e filtro por `RequestMethod`) | [`aula13/`](./aula13) |
+| **14** | 01/12/2026 | **Serverless Functions e Edge Runtime** | Servidor Tradicional vs. Serverless vs. Edge, *Cold Start* vs. *Warm*, cobrança por execução, funções estilo Vercel (`api/livro-do-dia.js`), Edge Runtime (`runtime: 'edge'`, Web `Request`/`Response`) e medição de latência (**TTFB** com `curl`) | [`aula14/`](./aula14) |
+| **15** | 02/12/2026 | **Tratamento de Erros e Status Codes (`HttpException` e `ExceptionFilter`)** | Semáforo dos status (`2xx`, `4xx`, `5xx`), exceções do NestJS (`400`, `401`, `403`, `404`, `409 Conflict`, `500`), logs seguros com `Logger`, `nest g filter` e `HttpErrorFilter` global (`app.useGlobalFilters`) com `timestamp` e `path` | [`aula15/`](./aula15) |
+| **16** | 03/12/2026 | **Validação de Dados com Zod (`z.object` e `ZodValidationPipe`)** | Schemas com `zod` (`z.string()`, `z.number()`, `z.enum()`, `.regex()`, `.optional()`, `.partial()`), inferência de tipos (`z.infer`), `safeParse` e `ZodValidationPipe` (`PipeTransform`) em `POST`, `PUT` e `PATCH` | [`aula16/`](./aula16) |
+| **17** | 04/12/2026 | **Documentação com Swagger (`/docs`) · Checkpoint 1** | OpenAPI e documentação viva com `@nestjs/swagger` (`DocumentBuilder`, `SwaggerModule.setup('docs')`), `@ApiTags`, `@ApiOperation`, `@ApiResponse`, `@ApiProperty`, `@ApiBody`, `.addBearerAuth()` e entrega do **Checkpoint 1** (API completa em memória) | [`aula17/`](./aula17) |
+| **18** | 07/12/2026 | **Integração Node + MongoDB com Segurança (Atlas e `.env`)** | SQL (tabelas/JOIN) vs. MongoDB (coleções, documentos, BSON e `_id` `ObjectId`), MongoDB Atlas (cluster M0), Compass, 3 trancas de segurança (`readWrite`, IP whitelist, `.env`/`.gitignore`) e driver oficial `mongodb` (`insertOne`, `find`, `countDocuments`) | [`aula18/`](./aula18) |
+| **19** | 08/12/2026 | **Introdução ao Mongoose ODM (`@nestjs/mongoose` e `ConfigModule`)** | O que é ODM (*Object Document Mapper*), `ConfigModule.forRoot({ isGlobal: true })`, `MongooseModule.forRootAsync`, pool único de conexões, monitoramento (`onConnectionCreate`: `connected`/`disconnected`/`reconnected`), prévia `@InjectModel` e health check `GET /saude` com `@InjectConnection()` | [`aula19/`](./aula19) |
+| **20** | 09/12/2026 | **Schemas e Models com Mongoose (`@Schema`, `@Prop` e `forFeature`)** | Diferença entre `Schema`, `Model` e `Documento`, `@Schema({ timestamps: true })`, `@Prop` (`required`, `min`, `enum`, `default`, `trim`, `unique`, `uppercase`, `type: [String]`, `Date`), `SchemaFactory.createForClass()`, `MongooseModule.forFeature()` e `@InjectModel(Produto.name)` | [`aula20/`](./aula20) |
 
 ---
 
@@ -261,9 +271,267 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
-<!-- NOVAS AULAS SERÃO ADICIONADAS AUTOMATICAMENTE ABAIXO DESTA LINHA -->
+### 🔹 [Aula 11 — Upload de Imagens e Mídia (`Multer` e `FileInterceptor`)](./aula11)
+- **O que aprendemos:** Como receber, validar, salvar e servir arquivos de mídia (imagens `.jpg` e `.png`) no NestJS:
+  - Por que guardamos arquivos físicos em disco/nuvem (`uploads/` ou S3) e salvamos apenas o caminho (`/uploads/arquivo.png`) no banco de dados.
+  - Como funciona o protocolo **`multipart/form-data`** e suas divisões por `boundary`.
+  - Recepção de arquivos com **`@UseInterceptors(FileInterceptor('file'))`** e **`@UploadedFile()`** usando a tipagem `@types/multer` (`Express.Multer.File`).
+  - Gravação em disco com **`diskStorage`** e geração de nomes únicos seguros com **`randomUUID()`** (`node:crypto`) + **`extname()`** (`node:path`) para evitar sobrescrita de arquivos.
+  - Validação de segurança com **`ParseFilePipe`**, **`MaxFileSizeValidator`** (limite de 2 MB contra ataques DoS) e **`FileTypeValidator`** (`/(jpeg|png)$/`).
+  - Exposição pública da pasta `uploads` no navegador com **`NestExpressApplication`** e **`app.useStaticAssets('uploads', { prefix: '/uploads' })`** no `main.ts`.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `MediaController` básico recebendo o arquivo via `FileInterceptor('file')` e retornando `{ nome, tipo, tamanho }`.
+  - `bloco3/`: `MediaController` completo com `diskStorage`, `randomUUID`, `ParseFilePipe` (2 MB, `jpeg|png`) e `main.ts` servindo `/uploads`.
+  - `bloco4/` *(Atividade "O Avatar do Usuário" + Desafio Extra "A Foto do Convidado")*: Upload de avatar em `POST /media/upload` e vinculação de foto ao cadastro de convidados em `POST /convidados/:id/foto` (exibindo o campo `foto` no `GET /convidados/:id`).
+- **Como rodar:**
+  ```bash
+  cd aula11/bloco4
+  npm install
+  npm run start:dev
+  # Testes no Thunder Client (Aba Body -> Form -> marcar [x] Files -> campo 'file'):
+  # POST http://localhost:3000/media/upload        (file = imagem.png) -> 201 {"url": "/uploads/<uuid>.png"}
+  # POST http://localhost:3000/media/upload        (file = nota.txt)   -> 400 Bad Request (Validation failed)
+  # GET  http://localhost:3000/uploads/<uuid>.png  (No navegador)      -> 200 OK (Abre a imagem!)
+  # POST http://localhost:3000/convidados/1/foto   (file = imagem.png) -> 201 Created (Atualiza foto da Ana)
+  # GET  http://localhost:3000/convidados/1                            -> 200 OK (Mostra convidado com campo foto)
+  ```
 
-## 🔄 Atualização Contínua deste README
+---
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e é atualizado automaticamente a cada nova aula adicionada ao repositório (`aula11/`, `aula12/`, etc.).
+### 🔹 [Aula 12 — Request e Response Avançados (`Headers` e `Cookies`)](./aula12)
+- **O que aprendemos:** Como ler e manipular metadados invisíveis que viajam junto com as requisições e respostas HTTP:
+  - Diferença entre **`Body`** (o conteúdo da encomenda), **`Headers`** (a etiqueta externa com metadados e credenciais) e **`Cookies`** (o bilhete que dá memória ao protocolo HTTP *stateless*).
+  - Leitura de cabeçalhos e metadados do cliente com **`@Headers('user-agent')`**, **`@Headers()`** e **`@Ip()`**.
+  - Definição de cabeçalhos na resposta: valores fixos com o decorator **`@Header('Cache-Control', 'max-age=60')`** vs. valores calculados dinamicamente com **`@Res({ passthrough: true })`** e `res.setHeader('X-Total-Count', lista.length)` ou `res.setHeader('Location', ...)`.
+  - Criação de **Cookies seguros** com `res.cookie()` configurando as flags de proteção **`httpOnly: true`** (contra XSS), **`secure: true`** (HTTPS), **`sameSite: 'strict'`** (contra CSRF) e **`maxAge`**.
+  - Proteção de rotas por chave de API no header (**`x-api-key`**) lançando **`UnauthorizedException`** (`401 Unauthorized`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `InfoController` lendo `user-agent`, IP (`GET /info`) e todos os headers (`GET /info/todos`).
+  - `bloco3/`: `ConvidadosController` com `@Header` (`Cache-Control`) e `@Res({ passthrough: true })` (`X-Total-Count`), além de `InfoController` com login via Cookie seguro (`POST /info/login`) e rota protegida (`GET /info/secreto`).
+  - `bloco4/` *(Atividade "A Rota Secreta" + Desafio Extra)*: Proteção de `GET /info/secreto` com `x-api-key: SENAI-2026`, contador de visitas persistido em cookie (`GET /info/visitas`) e API de convidados devolvendo os headers `X-Total-Count` no `GET /convidados` e `Location: /convidados/<id>` no `POST /convidados`.
+- **Como rodar:**
+  ```bash
+  cd aula12/bloco4
+  npm install
+  npm run start:dev
+  # Testes principais no Thunder Client:
+  # GET  http://localhost:3000/info          -> 200 OK (Mostra user-agent e ip)
+  # GET  http://localhost:3000/info/secreto  -> 401 Unauthorized (Sem header x-api-key)
+  # GET  http://localhost:3000/info/secreto  -> 200 OK (Com Header x-api-key: SENAI-2026)
+  # GET  http://localhost:3000/info/visitas  -> 200 OK (Incrementa contador no cookie a cada chamada)
+  # GET  http://localhost:3000/convidados    -> 200 OK (Veja o header X-Total-Count na aba Headers da resposta)
+  # POST http://localhost:3000/convidados    -> 201 Created (Veja o header Location: /convidados/3 na resposta)
+  ```
+
+---
+
+### 🔹 [Aula 13 — Middlewares e Interceptação (`NestMiddleware` e `next()`)](./aula13)
+- **O que aprendemos:** Como criar e configurar "pedágios" (**Middlewares**) que executam antes das rotas do Controller:
+  - A ordem oficial de execução no NestJS: **1º `Middleware`** → **2º `Guard`** → **3º `Interceptor`** → **4º `Pipe`** → **5º `Route Handler`**.
+  - Criação de middlewares com o Nest CLI (`nest g mi <nome> --no-spec`) implementando a interface **`NestMiddleware`** e o método `use(req, res, next)`.
+  - Construção do **`LoggerMiddleware`** medindo o tempo de resposta em milissegundos com `Date.now()` e `res.on('finish', ...)` antes de liberar a passagem com **`next()`**.
+  - O que acontece quando esquecemos de chamar `next()` (a requisição fica pendurada em *Processing...* até sofrer *timeout*).
+  - Registro de middlewares no `AppModule` implementando **`NestModule`** e o método **`configure(consumer: MiddlewareConsumer)`**:
+    - Globalmente em todas as rotas: `.forRoutes('*')`;
+    - Apenas em um Controller específico: `.forRoutes(AdminController)`;
+    - Apenas em verbos e caminhos específicos: `.forRoutes({ path: 'convidados', method: RequestMethod.POST }, ...)`.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `LoggerMiddleware` aplicado globalmente (`forRoutes('*')`) registrando método, URL, status e tempo (`ms`) no terminal.
+  - `bloco3/`: `SupervisorMiddleware` barrando quem não envia o header `x-user-role: supervisor` com `403 Forbidden`, aplicado exclusivamente ao `AdminController` (`/admin` e `/admin/relatorio`).
+  - `bloco4/` *(Atividade "A Área do Supervisor" + Desafio Extra "Chave para Escrever")*: Combinação do `LoggerMiddleware` (`'*'`), `SupervisorMiddleware` (`AdminController`) e `ApiKeyMiddleware` (exigindo `x-api-key: SENAI-2026` apenas nas rotas de escrita `POST`, `PUT`, `PATCH`, `DELETE` de `/convidados` e em `GET /info/secreto`, mantendo `GET /convidados` livre).
+- **Como rodar:**
+  ```bash
+  cd aula13/bloco4
+  npm install
+  npm run start:dev
+  # Testes principais no Thunder Client:
+  # GET    http://localhost:3000/convidados       -> 200 OK (Livre + log no terminal: GET /convidados 200 3ms)
+  # GET    http://localhost:3000/admin            -> 403 Forbidden (Sem header x-user-role)
+  # GET    http://localhost:3000/admin            -> 200 OK (Com Header x-user-role: supervisor)
+  # GET    http://localhost:3000/admin/relatorio  -> 200 OK (Com Header x-user-role: supervisor)
+  # POST   http://localhost:3000/convidados       -> 401 Unauthorized (Sem header x-api-key)
+  # POST   http://localhost:3000/convidados       -> 201 Created (Com Header x-api-key: SENAI-2026)
+  # DELETE http://localhost:3000/convidados/2     -> 204 No Content (Com Header x-api-key: SENAI-2026)
+  ```
+
+---
+
+### 🔹 [Aula 14 — Serverless Functions e Edge Runtime](./aula14)
+- **O que aprendemos:** Como escolher e programar arquiteturas modernas de execução Back-End na nuvem:
+  - Comparação entre os 3 modelos: **Servidor Tradicional** (máquina sempre ligada 24h), **Serverless Functions** (acorda sob demanda e cobra por execução — AWS Lambda / Vercel) e **Edge Runtime** (código ultraleve replicado na borda, perto do usuário — Cloudflare Workers / Vercel Edge).
+  - O que é ***Cold Start*** (1ª requisição fria subindo ambiente e carregando código) vs. ***Warm*** (requisições seguintes rápidas) e como reduzi-lo mantendo pacotes leves.
+  - Criação de uma função **Serverless** baseada em arquivo (`api/livro-do-dia.js`, sem NestJS e sem `app.listen()`) e de uma função **Edge** (`export const config = { runtime: 'edge' }` usando Web APIs `Request` / `Response.json()`, sem `fs`).
+  - Medição de latência **TTFB (*Time To First Byte*)** via `curl` (`%{time_starttransfer}`) e critérios práticos para escolher o modelo certo para cada tarefa.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `simulador-cold-start.js` (simulação didática no terminal comparando 1ª chamada fria ~920 ms vs. chamadas quentes ~20 ms).
+  - `bloco3/`: `api/livro-do-dia.js` (Serverless), `api/ola-edge.js` (Edge com `x-vercel-ip-country`) e `rodar-local.js` (executor local em Node.js puro na porta `3001`).
+  - `bloco4/serverless-aula14/` *(Atividade "Latência e Escolhas" + Desafio Extra "Publicar de Verdade")*: Projeto completo pronto para testar localmente com `node rodar-local.js` ou publicar na Vercel com `npx vercel`, incluindo `api/livro-do-dia-edge.js` (versão Edge), `medir-ttfb.js` e `RESPOSTA_ATIVIDADE.md`.
+- **Como rodar:**
+  ```bash
+  # Testar o simulador de Cold Start (Bloco 2):
+  cd aula14/bloco2
+  node simulador-cold-start.js
+
+  # Rodar as funções Serverless e Edge localmente (Bloco 4 - porta 3001):
+  cd ../bloco4/serverless-aula14
+  node rodar-local.js
+
+  # Em outro terminal, medir o TTFB com curl.exe (ou rodar node medir-ttfb.js):
+  curl.exe -o nul -s -w "%{time_starttransfer}\n" http://localhost:3001/api/livro-do-dia
+  curl.exe -H "x-vercel-ip-country: BR" http://localhost:3001/api/ola-edge
+  ```
+
+---
+
+### 🔹 [Aula 15 — Tratamento de Erros e Status Codes (`HttpException` e `ExceptionFilter`)](./aula15)
+- **O que aprendemos:** Como devolver erros claros, seguros e padronizados em toda a API NestJS:
+  - O "semáforo" dos status HTTP: **`2xx`** (sucesso: `200`, `201`, `204`), **`4xx`** (erro do cliente: `400`, `401`, `403`, `404`, `409`) e **`5xx`** (erro inesperado do servidor: `500`).
+  - Lançamento correto das exceções do NestJS usando **`throw`** (nunca `return`): `BadRequestException` (`400`), `UnauthorizedException` (`401`), `ForbiddenException` (`403`), `NotFoundException` (`404`), `ConflictException` (`409`) e `InternalServerErrorException` (`500`).
+  - Separação entre os dois públicos de um erro técnico: gravar o `stack` completo no servidor com **`Logger`** do NestJS e responder ao usuário apenas uma mensagem clara e segura (sem vazar detalhes internos).
+  - Padronização global de erros com **`ExceptionFilter`** (`nest g filter http-error --no-spec`), **`@Catch(HttpException)`** e **`app.useGlobalFilters(new HttpErrorFilter())`** no `main.ts`, garantindo que todo erro retorne `statusCode`, `message`, `timestamp` e `path`.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `ProdutosController` lançando `BadRequestException` (`400`) e `NotFoundException` (`404`) com a resposta padrão do NestJS.
+  - `bloco3/`: `ProdutosController` com simulação de erro técnico em `GET /produtos/:id/frete` usando `Logger` + `500`, e `HttpErrorFilter` ligado globalmente no `main.ts`.
+  - `bloco4/` *(Atividade "Produtos com Erros Claros" + Desafio Extra "Revisar os Convidados")*: `ProdutosController` + `HttpErrorFilter` global + `ConvidadosController`/`ConvidadosService` revisados com validação `400`, bloqueio de e-mail duplicado com **`409 Conflict`** (`ConflictException`) e auditoria de exclusões com **`Logger`**.
+- **Como rodar:**
+  ```bash
+  cd aula15/bloco4
+  npm install
+  npm run start:dev
+  # Testes principais no Thunder Client:
+  # GET    http://localhost:3000/produtos/1        -> 200 OK
+  # GET    http://localhost:3000/produtos/abc      -> 400 Bad Request (com timestamp e path)
+  # GET    http://localhost:3000/produtos/99       -> 404 Not Found (com timestamp e path)
+  # GET    http://localhost:3000/produtos/3/frete  -> 500 Internal Server Error (stack vai só para o terminal!)
+  # POST   http://localhost:3000/convidados        -> 409 Conflict (se repetir o e-mail "ana@email.com")
+  # DELETE http://localhost:3000/convidados/2      -> 204 No Content (registra remoção com Logger no terminal)
+  ```
+
+---
+
+### 🔹 [Aula 16 — Validação de Dados com Zod (`z.object` e `ZodValidationPipe`)](./aula16)
+- **O que aprendemos:** Como barrar dados inválidos na porta de entrada da API em tempo de execução usando **Zod** e um **Pipe** personalizado no NestJS:
+  - Por que classes DTO do TypeScript sozinhas não validam nada em produção (os tipos somem quando o código roda).
+  - Construção de schemas com **`z.object()`**, regras de validação (`z.string().min().email()`, `z.number().int().min().max()`, `z.enum(['TI', 'RH', 'Vendas'])`, `.regex()`, `.optional()`, `.partial()` e `.strict()`) e geração automática de tipos TypeScript com **`z.infer<typeof schema>`**.
+  - Uso do **`.safeParse()`** para coletar todos os erros de uma vez (`path`, `code`, `message`) sem quebrar o servidor.
+  - Criação do **`ZodValidationPipe`** implementando `PipeTransform` e devolvendo `400 Bad Request` com a lista de mensagens por campo.
+  - Diferença entre aplicar `@UsePipes(new ZodValidationPipe(...))` no `@Post()` vs. `@Body(new ZodValidationPipe(schema.partial()))` em rotas com `:id` (`@Put(':id')` e `@Patch(':id')`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `testar-schema.mjs` (execução isolada de `convidadoSchema.safeParse(...)` direto no Node.js).
+  - `bloco3/`: `ZodValidationPipe` aplicado em `POST /convidados` e `PATCH /convidados/:id` (com `convidadoSchema.partial()`).
+  - `bloco4/` *(Atividade "O Validador de RH" + Desafio Extra "Convidados Validados")*: `FuncionariosController` com `funcionarioSchema` (`nome`, `email`, `idade` 18–65, `departamento` `TI|RH|Vendas` e regra de senha forte com `.regex(/[0-9]/)`) + `ConvidadosController` validado em `POST`, `PUT` e `PATCH`.
+- **Como rodar:**
+  ```bash
+  # Testar o schema isolado com safeParse (Bloco 2):
+  cd aula16/bloco2
+  npm install
+  node testar-schema.mjs
+
+  # Rodar a API completa da Atividade RH + Convidados Validados (Bloco 4):
+  cd ../bloco4
+  npm install
+  npm run start:dev
+  # Testes principais no Thunder Client (Body -> JSON):
+  # POST  http://localhost:3000/funcionarios  {"nome":"Bia","idade":17,"departamento":"Mkt"} -> 400 (3 erros listados!)
+  # POST  http://localhost:3000/funcionarios  {"nome":"Beatriz Silva","email":"bia@senai.br","idade":24,"departamento":"TI","senha":"segura123"} -> 201 Created
+  # POST  http://localhost:3000/convidados    {} -> 400 Bad Request
+  # PATCH http://localhost:3000/convidados/1  {"idade":29} -> 200 OK (validação parcial com .partial())
+  ```
+
+---
+
+### 🔹 [Aula 17 — Documentação com Swagger (`/docs`) · Checkpoint 1](./aula17)
+- **O que aprendemos:** Como gerar documentação interativa e sempre atualizada (padrão **OpenAPI / Swagger**) diretamente a partir do código NestJS e consolidar a entrega do **Checkpoint 1** (API completa em memória):
+  - Instalação e configuração do **`@nestjs/swagger`** no `main.ts` (sempre antes do `app.listen()`!) com **`DocumentBuilder`** e **`SwaggerModule.setup('docs', app, documento)`**.
+  - Organização e descrição de rotas com **`@ApiTags()`**, **`@ApiOperation()`**, **`@ApiResponse()`**, **`@ApiQuery()`** e **`@ApiParam()`**.
+  - Documentação de campos de entrada com classes **`@ApiProperty()`** / **`@ApiPropertyOptional()`** (`ConvidadoDoc` e `UpdateConvidadoDoc`) vinculadas via **`@ApiBody({ type: ConvidadoDoc })`** para funcionar perfeitamente junto com a validação em runtime do **Zod**.
+  - Teste direto pelo navegador via **`Try it out` → `Execute`** e preparação do cadeado de autenticação com **`.addBearerAuth()`** e **`@ApiBearerAuth()`**.
+  - Consolidação do **Checkpoint 1** reunindo CRUD completo em memória, `ParseIntPipe` + `@Query`, `HttpErrorFilter` global, `ZodValidationPipe` e Swagger em `/docs`.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: Configuração inicial do Swagger (`API Convidados`), `ConvidadoDoc` e cadeado `@ApiBearerAuth()` no `DELETE /convidados/:id`.
+  - `bloco3/` *(Atividade "A Biblioteca API")*: Documentação completa em `/docs` (`Biblioteca API` v1.0) com tags `livros` e `convidados` prontas para `Try it out`.
+  - `bloco4/` *(Gabarito Completo do Checkpoint 1)*: Projeto completo em memória unindo CRUD de convidados, acervo de livros, `ParseIntPipe`, filtros `@Query`, `HttpErrorFilter` global, `ZodValidationPipe` (`POST`, `PUT` e `PATCH .partial()`) e Swagger em `/docs`.
+- **Como rodar:**
+  ```bash
+  cd aula17/bloco4
+  npm install
+  npm run start:dev
+  # Abra o cardápio interativo no navegador:
+  # http://localhost:3000/docs
+  # Use o botão "Try it out" -> "Execute" nas tags "livros" e "convidados"!
+  ```
+
+---
+
+### 🔹 [Aula 18 — Integração Node + MongoDB com Segurança (Atlas e `.env`)](./aula18)
+- **O que aprendemos:** Como criar nosso primeiro banco de dados NoSQL na nuvem com segurança e conectá-lo ao Node.js:
+  - Diferença entre bancos relacionais (**SQL** — tabelas com colunas fixas e `JOIN`) e bancos de documentos (**MongoDB** — coleções, documentos flexíveis, **BSON** e `_id` gerado automaticamente como **`ObjectId`**).
+  - Configuração do **MongoDB Atlas** (cluster gratuito M0 em São Paulo) e visualização/inserção de documentos no **MongoDB Compass**.
+  - As **três trancas de segurança**: usuário com privilégio mínimo (`readWrite`, nunca `Admin`), liberação restrita de IP (*Network Access*) e guarda da `MONGODB_URI` no arquivo **`.env`** protegido pelo **`.gitignore`** (mantendo `.env.example` como molde no GitHub).
+  - Conexão via Node.js com o driver oficial **`mongodb`** (`MongoClient`), flag nativa **`node --env-file=.env`**, inserção (`insertOne`), listagem (`find().toArray()`), filtros (`find({ categoria: 'EPI' })`) e contagem (`countDocuments()`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `produtos-iniciais.json` (3 documentos prontos para inserir no banco `loja` / coleção `produtos` pelo MongoDB Compass).
+  - `bloco3/`: `listar.js`, `.env.example`, `.gitignore` e `package.json` (`"type": "module"` + `mongodb`).
+  - `bloco4/mongo-aula18/` *(Atividade "O Primeiro Banco" + Desafio Extra "Busca, Contagem e Usuário Somente Leitura")*: `listar.js`, `buscar-e-contar.js` (filtro `EPI` + `countDocuments()`) e `testar-somente-leitura.js` (demonstração prática de privilégio mínimo com usuário `read`).
+- **Como rodar:**
+  ```bash
+  cd aula18/bloco4/mongo-aula18
+  npm install
+  # Copie .env.example para .env e preencha sua MONGODB_URI do MongoDB Atlas, depois rode:
+  node --env-file=.env listar.js
+  node --env-file=.env buscar-e-contar.js
+  node --env-file=.env testar-somente-leitura.js
+  ```
+
+---
+
+### 🔹 [Aula 19 — Introdução ao Mongoose ODM (`@nestjs/mongoose` e `ConfigModule`)](./aula19)
+- **O que aprendemos:** Como conectar uma API **NestJS** ao **MongoDB Atlas** de forma profissional e resiliente:
+  - O papel do **Mongoose (ODM — *Object Document Mapper*)** como "tradutor" entre objetos TypeScript e documentos BSON (com seus 3 pilares: Schemas, validação e API de CRUD).
+  - Leitura de variáveis de ambiente no NestJS com **`@nestjs/config`** (`ConfigModule.forRoot({ isGlobal: true })` + `ConfigService`).
+  - Conexão assíncrona segura via **`MongooseModule.forRootAsync`** com `inject: [ConfigService]`, abrindo um **pool único de conexões** reaproveitado por todas as requisições (jamais abrindo conexão dentro do Service!).
+  - Monitoramento da saúde do banco com **`onConnectionCreate`** (eventos `connected`, `disconnected` e `reconnected`) e rota de *health check* **`GET /saude`** usando **`@InjectConnection()`** (`connection.readyState === 1`).
+  - Prévia da primeira consulta assíncrona no Service com **`@InjectModel('Produto')`** e `.find().exec()`.
+- **Estrutura e Arquivos:**
+  - `bloco3/`: `AppModule` configurado com `ConfigModule`, `MongooseModule.forRootAsync`, `onConnectionCreate` e prévia `ProdutosController`/`ProdutosService` (`GET /produtos`), além de `.env.example` e `.gitignore`.
+  - `bloco4/` *(Atividade "A API Conectada" + Desafio Extra "Status do Banco")*: Projeto NestJS completo com `GET /produtos` (lendo a coleção `produtos` do Atlas) e `GET /saude` (`{ banco: 'ok' | 'fora', readyState }`).
+- **Como rodar:**
+  ```bash
+  cd aula19/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do MongoDB Atlas, depois rode:
+  npm run start:dev
+  # Confira no terminal: "✅ MongoDB conectado"
+  # Testes no navegador ou Thunder Client:
+  # GET http://localhost:3000/saude     -> 200 {"banco": "ok", "readyState": 1}
+  # GET http://localhost:3000/produtos  -> 200 [ { "_id": "65f...", "nome": "Furadeira", ... } ]
+  ```
+
+---
+
+### 🔹 [Aula 20 — Schemas e Models com Mongoose (`@Schema`, `@Prop` e `forFeature`)](./aula20)
+- **O que aprendemos:** Como modelar documentos de forma profissional e tipada no NestJS + Mongoose:
+  - Diferença entre **`Schema`** (a planta baixa com campos e regras), **`Model`** (a fábrica que executa `find`, `create`, `update` e `delete`) e **`Documento`** (cada registro salvo na coleção).
+  - Construção de Schemas com **`@Schema({ timestamps: true })`** (`createdAt` e `updatedAt` automáticos), **`@Prop(...)`** (`required`, `min`, `max`, `enum`, `default`, `trim`, `unique`, `uppercase`, `type: [String]` para arrays e `Date` condicional) e **`SchemaFactory.createForClass(Produto)`**.
+  - Diferença entre **`MongooseModule.forRootAsync`** (conexão global única no `AppModule`) e **`MongooseModule.forFeature`** (registro de Models específicos dentro de cada módulo, como `ProdutosModule`).
+  - Injeção tipada do Model com **`@InjectModel(Produto.name)`** (`private produtoModel: Model<Produto>`) e pluralização automática da coleção (`'Produto'` → `produtos`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `produto.schema.ts` com o Schema inicial (`nome`, `preco`, `categoria` e `timestamps: true`).
+  - `bloco3/`: `ProdutosModule` usando `MongooseModule.forFeature`, `ProdutosService` com `@InjectModel(Produto.name)` e `ProdutosController` (`GET /produtos`).
+  - `bloco4/` *(Atividade "O Produto Industrial" + Desafio Extra "Mais Regras")*: `ProdutoSchema` completo com os 5 campos principais (`nome`, `preco`, `categoria`, `estoque`, `ativo`) + regras extras (`codigo` `unique`/`uppercase`, `tags: [String]`, `validade: Date` obrigatória para EPI e mensagem personalizada em `min`) + `produtos-iniciais.json` pronto para o Compass.
+- **Como rodar:**
+  ```bash
+  cd aula20/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja).
+  # Importe produtos-iniciais.json na coleção 'produtos' pelo Compass e rode:
+  npm run start:dev
+  # Teste: GET http://localhost:3000/produtos -> 200 OK com os documentos reais do banco!
+  ```
+
+---
+
+## 🔄 Acompanhamento da Sprint
+
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula21/`, `aula22/`, etc.).
 

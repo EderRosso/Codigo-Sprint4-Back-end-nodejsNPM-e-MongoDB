@@ -13,8 +13,6 @@ ROTEIRO_AULAS_*.md
 **/ROTEIRO_AULAS_*.md
 EXPLICACAO_BLOCO*.md
 **/EXPLICACAO_BLOCO*.md
-GEMINI.md
-.agents/
 
 # Variáveis de ambiente e arquivos de log gerados nos testes
 .env
@@ -27,3 +25,7 @@ logs/
 **/logs/
 relatorio.txt
 **/relatorio.txt
+uploads/*
+**/uploads/*
+!uploads/.gitkeep
+!**/uploads/.gitkeep

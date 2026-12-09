@@ -1,0 +1,23 @@
+[
+  {
+    "nome": "Furadeira",
+    "preco": 289.9,
+    "categoria": "Ferramentas",
+    "tags": ["obra"],
+    "fabricante": {
+      "nome": "Bosch"
+    }
+  },
+  {
+    "nome": "Luva de Raspa",
+    "preco": 24.5,
+    "categoria": "EPI",
+    "tags": ["seguranca", "obra"]
+  },
+  {
+    "nome": "Óculos de Proteção",
+    "preco": 19.9,
+    "categoria": "EPI",
+    "tags": ["seguranca"]
+  }
+]

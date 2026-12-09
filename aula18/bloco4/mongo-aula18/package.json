@@ -1,0 +1,14 @@
+{
+  "name": "mongo-aula18",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env listar.js",
+    "busca": "node --env-file=.env buscar-e-contar.js",
+    "leitura": "node --env-file=.env testar-somente-leitura.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.15.0"
+  }
+}

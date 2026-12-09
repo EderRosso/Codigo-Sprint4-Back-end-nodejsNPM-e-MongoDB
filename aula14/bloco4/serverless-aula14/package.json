@@ -1,0 +1,11 @@
+{
+  "name": "serverless-aula14",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node rodar-local.js",
+    "dev": "node --watch rodar-local.js",
+    "medir": "node medir-ttfb.js"
+  }
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "nome": "Capacete",
+    "preco": 45,
+    "categoria": "EPI",
+    "estoque": 30,
+    "ativo": true,
+    "codigo": "EPI-001",
+    "tags": ["obra", "cabeca"],
+    "validade": {
+      "$date": "2028-12-31T00:00:00.000Z"
+    }
+  },
+  {
+    "nome": "Furadeira de Impacto",
+    "preco": 289.9,
+    "categoria": "Ferramentas",
+    "estoque": 12,
+    "ativo": true,
+    "codigo": "FER-001",
+    "tags": ["obra", "eletrica"]
+  },
+  {
+    "nome": "Multímetro Digital",
+    "preco": 139.5,
+    "categoria": "Eletrônicos",
+    "estoque": 8,
+    "ativo": true,
+    "codigo": "ELE-001",
+    "tags": ["medicao"]
+  }
+]
