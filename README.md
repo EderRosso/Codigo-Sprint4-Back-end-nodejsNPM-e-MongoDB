@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 20 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 21 concluídas)
 
 ---
 
@@ -74,6 +74,7 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **18** | 07/12/2026 | **Integração Node + MongoDB com Segurança (Atlas e `.env`)** | SQL (tabelas/JOIN) vs. MongoDB (coleções, documentos, BSON e `_id` `ObjectId`), MongoDB Atlas (cluster M0), Compass, 3 trancas de segurança (`readWrite`, IP whitelist, `.env`/`.gitignore`) e driver oficial `mongodb` (`insertOne`, `find`, `countDocuments`) | [`aula18/`](./aula18) |
 | **19** | 08/12/2026 | **Introdução ao Mongoose ODM (`@nestjs/mongoose` e `ConfigModule`)** | O que é ODM (*Object Document Mapper*), `ConfigModule.forRoot({ isGlobal: true })`, `MongooseModule.forRootAsync`, pool único de conexões, monitoramento (`onConnectionCreate`: `connected`/`disconnected`/`reconnected`), prévia `@InjectModel` e health check `GET /saude` com `@InjectConnection()` | [`aula19/`](./aula19) |
 | **20** | 09/12/2026 | **Schemas e Models com Mongoose (`@Schema`, `@Prop` e `forFeature`)** | Diferença entre `Schema`, `Model` e `Documento`, `@Schema({ timestamps: true })`, `@Prop` (`required`, `min`, `enum`, `default`, `trim`, `unique`, `uppercase`, `type: [String]`, `Date`), `SchemaFactory.createForClass()`, `MongooseModule.forFeature()` e `@InjectModel(Produto.name)` | [`aula20/`](./aula20) |
+| **21** | 10/12/2026 | **CRUD: Criação (`POST`, `201`, `Location` e Erros Tratados)** | Jornada do dado no `POST`, `create()` vs `new + save()` com `await`, `201 Created` e header `Location` (`@Res({ passthrough: true })`), idempotência e índice `unique`, tratamento de erros do banco (`11000` → `409 Conflict`, `ValidationError` → `400`, `Logger` → `500`), cadastro em lote (`insertMany` com `ordered: false`) e persistência de `convidados` | [`aula21/`](./aula21) |
 
 ---
 
@@ -531,7 +532,34 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
+### 🔹 [Aula 21 — CRUD: Criação (`POST`, `201`, `Location` e Erros Tratados)](./aula21)
+- **O que aprendemos:** Como gravar documentos no MongoDB via API REST no NestJS com validação de entrada, boas práticas HTTP e tratamento completo de erros do banco:
+  - As **6 etapas da jornada do dado no `POST`**: Controller → `ZodValidationPipe` (`400`) → Service (`create()`) → Schema do Mongoose → MongoDB (gravação + geração do `_id`) → Controller (`201 Created` + header `Location`).
+  - Gravação assíncrona com **`await this.produtoModel.create(dados)`** e alternativa em duas etapas com **`new this.produtoModel(dados)` + `.save()`** (quando precisamos transformar campos antes de persistir).
+  - Boas práticas REST na criação: status **`201 Created`**, retorno do documento com `_id` e `createdAt`, e cabeçalho **`Location: /produtos/<_id>`** via `@Res({ passthrough: true })`.
+  - Por que **`POST` não é idempotente**, proteção com índice **`unique`** (`codigo`) e tratamento de erros no Service com `try / catch` e `Logger`: **`erro.code === 11000` → `409 Conflict`**, **`ValidationError` → `400 Bad Request`** e falhas inesperadas → **`500 Internal Server Error`** sem vazar stack trace.
+  - Cadastro em lote com **`insertMany(lista, { ordered: false })`** (`POST /produtos/lote`) e migração do módulo **`Convidados`** para persistência real no MongoDB.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: Projeto NestJS com `POST /produtos` (e `POST /produtos/com-save`), `ZodValidationPipe`, `produtoSchema` + `CreateProdutoDto` (`z.infer`), `201 Created` e header `Location`.
+  - `bloco3/`: Evolução do `ProdutosService` com `try / catch`, `Logger` e tradução de erros `11000` (`409`), `ValidationError` (`400`) e inesperados (`500`).
+  - `bloco4/` *(Atividade "O Cadastro no Banco" + Desafio Extra "Cadastro em Lote e Convidados no Banco")*: Projeto completo com `POST /produtos`, `GET /produtos`, `POST /produtos/lote` (`insertMany` com `{ ordered: false }`) e módulo `Convidados` persistido no MongoDB (`POST /convidados`, `GET /convidados`).
+- **Como rodar:**
+  ```bash
+  cd aula21/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja), depois rode:
+  npm run start:dev
+  # Testes no Thunder Client:
+  # POST http://localhost:3000/produtos       -> 201 Created + header Location: /produtos/<_id>
+  # Reenviar o mesmo "codigo"                 -> 409 Conflict ("Código já cadastrado")
+  # Enviar "preco": -5                        -> 400 Bad Request (Zod)
+  # POST http://localhost:3000/produtos/lote  -> 201 Created { "criados": N }
+  # POST http://localhost:3000/convidados     -> 201 Created + header Location: /convidados/<_id>
+  ```
+
+---
+
 ## 🔄 Acompanhamento da Sprint
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula21/`, `aula22/`, etc.).
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula22/`, `aula23/`, etc.).
 
