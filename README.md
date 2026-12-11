@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 21 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 22 concluídas)
 
 ---
 
@@ -75,6 +75,7 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **19** | 08/12/2026 | **Introdução ao Mongoose ODM (`@nestjs/mongoose` e `ConfigModule`)** | O que é ODM (*Object Document Mapper*), `ConfigModule.forRoot({ isGlobal: true })`, `MongooseModule.forRootAsync`, pool único de conexões, monitoramento (`onConnectionCreate`: `connected`/`disconnected`/`reconnected`), prévia `@InjectModel` e health check `GET /saude` com `@InjectConnection()` | [`aula19/`](./aula19) |
 | **20** | 09/12/2026 | **Schemas e Models com Mongoose (`@Schema`, `@Prop` e `forFeature`)** | Diferença entre `Schema`, `Model` e `Documento`, `@Schema({ timestamps: true })`, `@Prop` (`required`, `min`, `enum`, `default`, `trim`, `unique`, `uppercase`, `type: [String]`, `Date`), `SchemaFactory.createForClass()`, `MongooseModule.forFeature()` e `@InjectModel(Produto.name)` | [`aula20/`](./aula20) |
 | **21** | 10/12/2026 | **CRUD: Criação (`POST`, `201`, `Location` e Erros Tratados)** | Jornada do dado no `POST`, `create()` vs `new + save()` com `await`, `201 Created` e header `Location` (`@Res({ passthrough: true })`), idempotência e índice `unique`, tratamento de erros do banco (`11000` → `409 Conflict`, `ValidationError` → `400`, `Logger` → `500`), cadastro em lote (`insertMany` com `ordered: false`) e persistência de `convidados` | [`aula21/`](./aula21) |
+| **22** | 11/12/2026 | **CRUD: Leitura, Filtros e Paginação (`find`, `sort`, `skip`, `limit`, `select`)** | `find()`, `findById()` (com `404` e `isValidObjectId`), `findOne()`, filtros por `@Query()` e operadores MongoDB (`$eq`, `$gt`/`$gte`, `$lt`/`$lte`, `$in`, `$regex` com `$options: 'i'`), ordenação estável com desempate `_id`, paginação (`skip`/`limit`), projeção (`select`), `Promise.all` + `countDocuments`, ordem/campos dinâmicos (`?ordem`, `?campos`) e teto de `limite <= 50` | [`aula22/`](./aula22) |
 
 ---
 
@@ -559,7 +560,35 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
+### 🔹 [Aula 22 — CRUD: Leitura, Filtros e Paginação (`find`, `sort`, `skip`, `limit` e `select`)](./aula22)
+- **O que aprendemos:** Como construir consultas eficientes e escaláveis no MongoDB com NestJS + Mongoose:
+  - Os 3 métodos fundamentais de leitura: **`find(filtro)`** (lista), **`findById(id)`** (documento único com `404 NotFoundException` e proteção `isValidObjectId` contra `CastError`) e **`findOne({ codigo })`** (busca por campo único).
+  - Filtros dinâmicos via **`@Query()`** e os principais operadores de consulta do MongoDB: igualdade (`$eq`), faixa numérica (`$gt`, `$gte`, `$lt`, `$lte` sempre convertendo com `Number()`), lista (`$in`) e busca textual parcial case-insensitive (**`$regex`** com **`$options: 'i'`**).
+  - Ordenação estável com **`.sort({ preco: 1, _id: 1 })`** (desempate por `_id`), paginação com **`.skip((pagina - 1) * limite).limit(limite)`**, projeção de campos com **`.select('nome preco categoria')`** ou exclusão **`.select('-__v')`**.
+  - Retorno de metadados paginados (`{ pagina, limite, total, paginas, itens }`) executando `find` e `countDocuments(filtro)` em paralelo com **`Promise.all`**.
+  - Controles avançados escolhidos pelo cliente: ordenação dinâmica (`?ordem=preco` ou `?ordem=-preco`), projeção dinâmica (`?campos=nome,preco`) e trava de teto máximo de **50 itens por página** (`Math.min(limite, 50)`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `find`, `findById`, `findOne` (`GET /produtos/codigo/:codigo`), filtros da URL (`categoria`, `categorias`, `busca`, `precoMin`, `precoMax`, `emEstoque`) + `produtos-catalogo.json` com 10 produtos prontos.
+  - `bloco3/`: Paginação completa com `sort`, `skip`, `limit`, `select('-__v')`, `Promise.all` + `countDocuments` e rota didática `GET /produtos/resumo` usando `.select('nome preco categoria')`.
+  - `bloco4/` *(Atividade "O Catálogo Paginado" + Desafio Extra "Ordem Escolhida pelo Cliente")*: Projeto completo com `?categoria`, `?busca`, `?precoMax`, `?pagina`, `?limite` (teto 50), `?ordem`, `?campos`, `GET /produtos/:id`, `GET /produtos/codigo/:codigo` e `produtos-catalogo.json`.
+- **Como rodar:**
+  ```bash
+  cd aula22/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja).
+  # Importe produtos-catalogo.json na coleção 'produtos' pelo Compass (ou via POST /produtos/lote) e rode:
+  npm run start:dev
+  # Testes no Thunder Client:
+  # GET http://localhost:3000/produtos?pagina=2&limite=5                          -> 200 { pagina: 2, limite: 5, total: 10, paginas: 2, itens: [...] }
+  # GET http://localhost:3000/produtos?categoria=EPI&busca=luva&precoMax=50       -> 200 filtrado com $regex e $lte
+  # GET http://localhost:3000/produtos?ordem=-preco&campos=nome,preco&limite=3    -> 200 ordenado decrescente com projeção
+  # GET http://localhost:3000/produtos?limite=100000                              -> 200 travado no teto limite: 50
+  # GET http://localhost:3000/produtos/<_id>                                      -> 200 (ou 404 se inexistente / 400 se ID inválido)
+  ```
+
+---
+
 ## 🔄 Acompanhamento da Sprint
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula22/`, `aula23/`, etc.).
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula23/`, `aula24/`, etc.).
 

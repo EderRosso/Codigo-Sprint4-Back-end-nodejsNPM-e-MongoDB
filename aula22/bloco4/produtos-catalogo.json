@@ -1,0 +1,82 @@
+[
+  {
+    "nome": "Protetor auricular plug",
+    "preco": 9.9,
+    "categoria": "EPI",
+    "estoque": 120,
+    "ativo": true,
+    "codigo": "EPI-001"
+  },
+  {
+    "nome": "Óculos de proteção",
+    "preco": 22.9,
+    "categoria": "EPI",
+    "estoque": 50,
+    "ativo": true,
+    "codigo": "EPI-002"
+  },
+  {
+    "nome": "Luva de raspa",
+    "preco": 29.9,
+    "categoria": "EPI",
+    "estoque": 40,
+    "ativo": true,
+    "codigo": "EPI-003"
+  },
+  {
+    "nome": "Chave de fenda isolada",
+    "preco": 29.9,
+    "categoria": "Ferramentas",
+    "estoque": 35,
+    "ativo": true,
+    "codigo": "FER-001"
+  },
+  {
+    "nome": "Alicate universal 8 pol",
+    "preco": 42.5,
+    "categoria": "Ferramentas",
+    "estoque": 22,
+    "ativo": true,
+    "codigo": "FER-002"
+  },
+  {
+    "nome": "Capacete de segurança",
+    "preco": 49.9,
+    "categoria": "EPI",
+    "estoque": 30,
+    "ativo": true,
+    "codigo": "EPI-004"
+  },
+  {
+    "nome": "Multímetro digital básico",
+    "preco": 89.9,
+    "categoria": "Eletrônicos",
+    "estoque": 18,
+    "ativo": true,
+    "codigo": "ELE-001"
+  },
+  {
+    "nome": "Bota de segurança com biqueira",
+    "preco": 129.9,
+    "categoria": "EPI",
+    "estoque": 15,
+    "ativo": true,
+    "codigo": "EPI-005"
+  },
+  {
+    "nome": "Furadeira de impacto 650W",
+    "preco": 249.9,
+    "categoria": "Ferramentas",
+    "estoque": 10,
+    "ativo": true,
+    "codigo": "FER-003"
+  },
+  {
+    "nome": "Estação de solda digital",
+    "preco": 349.9,
+    "categoria": "Eletrônicos",
+    "estoque": 0,
+    "ativo": true,
+    "codigo": "ELE-002"
+  }
+]
