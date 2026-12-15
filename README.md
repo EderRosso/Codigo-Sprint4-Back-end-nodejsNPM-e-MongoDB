@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 22 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 24 concluídas)
 
 ---
 
@@ -76,6 +76,8 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **20** | 09/12/2026 | **Schemas e Models com Mongoose (`@Schema`, `@Prop` e `forFeature`)** | Diferença entre `Schema`, `Model` e `Documento`, `@Schema({ timestamps: true })`, `@Prop` (`required`, `min`, `enum`, `default`, `trim`, `unique`, `uppercase`, `type: [String]`, `Date`), `SchemaFactory.createForClass()`, `MongooseModule.forFeature()` e `@InjectModel(Produto.name)` | [`aula20/`](./aula20) |
 | **21** | 10/12/2026 | **CRUD: Criação (`POST`, `201`, `Location` e Erros Tratados)** | Jornada do dado no `POST`, `create()` vs `new + save()` com `await`, `201 Created` e header `Location` (`@Res({ passthrough: true })`), idempotência e índice `unique`, tratamento de erros do banco (`11000` → `409 Conflict`, `ValidationError` → `400`, `Logger` → `500`), cadastro em lote (`insertMany` com `ordered: false`) e persistência de `convidados` | [`aula21/`](./aula21) |
 | **22** | 11/12/2026 | **CRUD: Leitura, Filtros e Paginação (`find`, `sort`, `skip`, `limit`, `select`)** | `find()`, `findById()` (com `404` e `isValidObjectId`), `findOne()`, filtros por `@Query()` e operadores MongoDB (`$eq`, `$gt`/`$gte`, `$lt`/`$lte`, `$in`, `$regex` com `$options: 'i'`), ordenação estável com desempate `_id`, paginação (`skip`/`limit`), projeção (`select`), `Promise.all` + `countDocuments`, ordem/campos dinâmicos (`?ordem`, `?campos`) e teto de `limite <= 50` | [`aula22/`](./aula22) |
+| **23** | 14/12/2026 | **CRUD: Atualização (`findByIdAndUpdate`, `$set`, `$inc` e `runValidators`)** | Atualização parcial com `PATCH`, `findByIdAndUpdate`, `$set`, `{ new: true, runValidators: true }`, `updateProdutoSchema` (`.partial().omit({ codigo: true })`), operador atômico `$inc` com alerta no `Logger`, comparação `PUT` (`findOneAndReplace`) vs `PATCH`, baixa segura com `findOneAndUpdate` + `$gte` e transição condicional de status em `Pedidos` (`pendente` → `enviado`) | [`aula23/`](./aula23) |
+| **24** | 15/12/2026 | **CRUD: Exclusão (`Hard Delete`, `Soft Delete` e Registros Órfãos)** | `findByIdAndDelete` com `@HttpCode(204)`, regras pré-exclusão (`404` inexistente, `403` `protegido: true`, `400` `estoque > 0`, `409` registro órfão via `pedidoModel.exists`), Soft Delete (`arquivar` com `ativo: false` + `excluidoEm` e `restaurar` com `$unset`), Hard vs Soft (LGPD), `GET /produtos/lixeira`, limpeza em lote (`deleteMany` > 30 dias) e soft delete em `Convidados` | [`aula24/`](./aula24) |
 
 ---
 
@@ -588,7 +590,64 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
+### 🔹 [Aula 23 — CRUD: Atualização (`findByIdAndUpdate`, `$set`, `$inc` e `runValidators`)](./aula23)
+- **O que aprendemos:** Como atualizar documentos no MongoDB de forma segura, atômica e validada no NestJS + Mongoose:
+  - Atualização parcial com **`PATCH`** e **`findByIdAndUpdate(id, { $set: dados }, { new: true, runValidators: true })`**: `new: true` devolve o documento já atualizado e `runValidators: true` garante que regras do Schema (`min`, `enum`) também rodem na edição.
+  - Proteção de campos imutáveis (`_id`, `codigo`, `createdAt`, `__v`) com **`produtoSchema.partial().omit({ codigo: true })`** no Zod.
+  - Movimentação atômica de estoque com **`$inc`** (`PATCH /produtos/:id/estoque`) e alerta automático via **`Logger.warn`** quando o estoque ficar abaixo de 5 unidades.
+  - Diferença prática entre **`PUT`** (`findOneAndReplace` + schema completo, sobrescrevendo o documento inteiro) e **`PATCH`** (`findByIdAndUpdate` + `$set`, alterando apenas os campos enviados).
+  - Atualizações condicionais atômicas com **`findOneAndUpdate`**: baixa de estoque segura (`{ _id: id, estoque: { $gte: quantidade } }` → `400 Estoque insuficiente` se faltar saldo) e transição de status de pedido (`{ _id: id, status: 'pendente' }` → `'enviado'`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `PATCH /produtos/:id` com `findByIdAndUpdate`, `$set`, `{ new: true, runValidators: true }` e `updateProdutoSchema` (`.partial().omit({ codigo: true })`).
+  - `bloco3/`: Adição de `PATCH /produtos/:id/estoque` (`$inc` + `Logger.warn` para estoque crítico) e `PUT /produtos/:id` (`findOneAndReplace`) para comparação direta `PUT` x `PATCH`.
+  - `bloco4/` *(Atividade "O Controle de Estoque" + Desafio Extra "Estoque Nunca Negativo e Pedidos")*: Projeto completo com `PATCH /produtos/:id`, `PATCH /produtos/:id/estoque`, `PATCH /produtos/:id/baixa` (`$gte` impedindo saldo negativo) e módulo `Pedidos` (`POST /pedidos`, `GET /pedidos`, `PATCH /pedidos/:id/enviar`).
+- **Como rodar:**
+  ```bash
+  cd aula23/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja), depois rode:
+  npm run start:dev
+  # Testes no Thunder Client (use um _id retornado por GET /produtos):
+  # PATCH http://localhost:3000/produtos/<_id>          Body: {"preco": 49.9}        -> 200 OK (só o preço muda!)
+  # PATCH http://localhost:3000/produtos/<_id>/estoque  Body: {"quantidade": -8}     -> 200 OK (+ WARN se estoque < 5)
+  # PATCH http://localhost:3000/produtos/<_id>/baixa    Body: {"quantidade": 100}    -> 400 "Estoque insuficiente"
+  # POST  http://localhost:3000/pedidos                 Body: {"cliente": "Ana", "valor": 120} -> 201 status "pendente"
+  # PATCH http://localhost:3000/pedidos/<_id>/enviar                                 -> 200 "enviado" (2ª vez -> 400!)
+  ```
+
+---
+
+### 🔹 [Aula 24 — CRUD: Exclusão (`Hard Delete`, `Soft Delete` e Registros Órfãos)](./aula24)
+- **O que aprendemos:** Como implementar exclusão de documentos com responsabilidade no MongoDB + NestJS:
+  - **Hard Delete** com **`findByIdAndDelete(id)`** e **`@HttpCode(204)`** (*No Content*, sem corpo), aplicando validações **antes** de apagar: `404 NotFoundException` (não existe), `403 ForbiddenException` (`protegido: true`) e `400 BadRequestException` (`estoque > 0`).
+  - **Soft Delete (a lixeira):** arquivar marcando `{ $set: { ativo: false, excluidoEm: new Date() } }` (`PATCH /produtos/:id/arquivar`) e restaurar buscando pelo `_id` direto com `{ $set: { ativo: true }, $unset: { excluidoEm: 1 } }` (`PATCH /produtos/:id/restaurar`), mantendo a listagem principal filtrada por `{ ativo: true }`.
+  - Critérios para escolher entre **Hard Delete** (rascunhos, exclusão exigida pela **LGPD**) e **Soft Delete** (produtos fora de linha presentes em histórico/relatórios, contas canceladas para auditoria).
+  - Prevenção de **registros órfãos** checando referências em pedidos com **`pedidoModel.exists({ 'itens.produto': id })`** → **`409 ConflictException`**.
+  - Lixeira completa com **`GET /produtos/lixeira`** (declarada antes de `:id`), esvaziamento por prazo com **`deleteMany({ ativo: false, excluidoEm: { $lt: limite } })`** (`DELETE /produtos/lixeira`) e soft delete no banco para **`Convidados`**.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: Hard delete com `findByIdAndDelete`, `@HttpCode(204)`, campo `protegido` (`403`) e travas `404` e `400` (`estoque > 0`).
+  - `bloco3/`: Adição de Soft Delete (`PATCH /produtos/:id/arquivar` e `/restaurar`) e módulo `Pedidos` demonstrando o bloqueio `409 Conflict` contra registros órfãos.
+  - `bloco4/` *(Atividade "A Exclusão Segura" + Desafio Extra "A Lixeira de Verdade")*: Projeto completo com `DELETE /produtos/:id` (`204`/`400`/`403`/`404`/`409`), `PATCH /produtos/:id/arquivar` e `/restaurar`, `GET /produtos/lixeira`, `DELETE /produtos/lixeira` (`deleteMany` > 30 dias) e módulo `Convidados` com soft delete no MongoDB.
+- **Como rodar:**
+  ```bash
+  cd aula24/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja), depois rode:
+  npm run start:dev
+  # Testes no Thunder Client:
+  # DELETE http://localhost:3000/produtos/<id_estoque_0>        -> 204 No Content (sem corpo)
+  # DELETE http://localhost:3000/produtos/<id_estoque_12>       -> 400 "Ainda há itens em estoque"
+  # DELETE http://localhost:3000/produtos/<id_protegido>        -> 403 "Item protegido"
+  # PATCH  http://localhost:3000/produtos/<id>/arquivar         -> 200 { ativo: false, excluidoEm: ... }
+  # GET    http://localhost:3000/produtos/lixeira               -> 200 [ itens arquivados ]
+  # PATCH  http://localhost:3000/produtos/<id>/restaurar        -> 200 { ativo: true }
+  # DELETE http://localhost:3000/produtos/lixeira               -> 200 { removidos: N, corteDias: 30 }
+  # DELETE http://localhost:3000/convidados/<id>                -> 204 No Content (soft delete no banco)
+  ```
+
+---
+
 ## 🔄 Acompanhamento da Sprint
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula23/`, `aula24/`, etc.).
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula25/`, `aula26/`, etc.).
 
