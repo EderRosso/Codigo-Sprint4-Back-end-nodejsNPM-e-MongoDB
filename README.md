@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 24 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 25 concluídas)
 
 ---
 
@@ -78,6 +78,7 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **22** | 11/12/2026 | **CRUD: Leitura, Filtros e Paginação (`find`, `sort`, `skip`, `limit`, `select`)** | `find()`, `findById()` (com `404` e `isValidObjectId`), `findOne()`, filtros por `@Query()` e operadores MongoDB (`$eq`, `$gt`/`$gte`, `$lt`/`$lte`, `$in`, `$regex` com `$options: 'i'`), ordenação estável com desempate `_id`, paginação (`skip`/`limit`), projeção (`select`), `Promise.all` + `countDocuments`, ordem/campos dinâmicos (`?ordem`, `?campos`) e teto de `limite <= 50` | [`aula22/`](./aula22) |
 | **23** | 14/12/2026 | **CRUD: Atualização (`findByIdAndUpdate`, `$set`, `$inc` e `runValidators`)** | Atualização parcial com `PATCH`, `findByIdAndUpdate`, `$set`, `{ new: true, runValidators: true }`, `updateProdutoSchema` (`.partial().omit({ codigo: true })`), operador atômico `$inc` com alerta no `Logger`, comparação `PUT` (`findOneAndReplace`) vs `PATCH`, baixa segura com `findOneAndUpdate` + `$gte` e transição condicional de status em `Pedidos` (`pendente` → `enviado`) | [`aula23/`](./aula23) |
 | **24** | 15/12/2026 | **CRUD: Exclusão (`Hard Delete`, `Soft Delete` e Registros Órfãos)** | `findByIdAndDelete` com `@HttpCode(204)`, regras pré-exclusão (`404` inexistente, `403` `protegido: true`, `400` `estoque > 0`, `409` registro órfão via `pedidoModel.exists`), Soft Delete (`arquivar` com `ativo: false` + `excluidoEm` e `restaurar` com `$unset`), Hard vs Soft (LGPD), `GET /produtos/lixeira`, limpeza em lote (`deleteMany` > 30 dias) e soft delete em `Convidados` | [`aula24/`](./aula24) |
+| **25** | 16/12/2026 | **Relacionamentos e Populate (`ObjectId`, `ref` e `populate()`)** | Documento embutido (`garantia`) vs referência (`ObjectId` + `ref: Fabricante.name`), recurso `Fabricantes`, validação Regex de ObjectId no Zod (`/^[a-f0-9]{24}$/i`), `populate()` completo vs população seletiva (`populate('fabricante', 'nome')`), cuidados (N+1, `MissingSchemaError`), `GET /fabricantes/:id/produtos`, validação `404` de fabricante existente e bloqueio `409` na exclusão | [`aula25/`](./aula25) |
 
 ---
 
@@ -647,7 +648,33 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
+### 🔹 [Aula 25 — Relacionamentos e Populate (`ObjectId`, `ref` e `populate()`)](./aula25)
+- **O que aprendemos:** Como modelar relacionamentos entre coleções no MongoDB com Mongoose e trazer documentos conectados sob demanda:
+  - Critério prático entre **documento embutido (*embedded*)** (pequeno e exclusivo daquele documento, como `garantia: { meses, tipo }`) e **referência** (compartilhado e mutável, guardando só o `ObjectId` + `ref: Fabricante.name`).
+  - Criação do recurso **`Fabricantes`** (`FabricanteSchema`, `FabricantesModule`, `GET`/`POST /fabricantes`) e validação do ID de referência via Regex no Zod (`/^[a-f0-9]{24}$/i`) evitando `Cast to ObjectId failed`.
+  - Uso de **`.populate('fabricante')`** (completo) e **população seletiva** **`.populate('fabricante', 'nome')`** (respostas leves e sem problema N+1), garantindo o registro dos Models com `forFeature` para evitar `MissingSchemaError`.
+  - **Caminho de volta e integridade referencial:** listar produtos de uma fabricante (`GET /fabricantes/:id/produtos`), validar se o fabricante existe no `POST`/`PATCH` de produto (`404 Not Found`) e bloquear a exclusão de fabricante que ainda possui produtos (`DELETE /fabricantes/:id` → `409 Conflict`).
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `FabricantesModule` + `ProdutoSchema` com `garantia` embutida e `fabricante` por referência (`ObjectId` + `ref: Fabricante.name`), listando sem `populate()` para contrastar.
+  - `bloco3/`: Comparação prática de `GET /produtos` (população seletiva `'nome'`), `GET /produtos/completo` (`populate('fabricante')`) e `GET /produtos/sem-populate`.
+  - `bloco4/` *(Atividade "Produtos e Fabricantes" + Desafio Extra "O Caminho de Volta")*: Projeto completo com `GET /produtos` paginado e populado seletivamente, `PATCH /produtos/:id` ligando produtos a fabricantes com checagem `404`, `GET /fabricantes/:id/produtos` e `DELETE /fabricantes/:id` com bloqueio `409`.
+- **Como rodar:**
+  ```bash
+  cd aula25/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja), depois rode:
+  npm run start:dev
+  # Testes no Thunder Client:
+  # POST   http://localhost:3000/fabricantes              Body: {"nome":"Bosch","pais":"Alemanha"} -> 201 Created
+  # POST   http://localhost:3000/produtos                 Body: {...,"fabricante":"<ID_BOSCH>"}    -> 201 Created
+  # GET    http://localhost:3000/produtos                                                          -> 200 com fabricante { _id, nome }
+  # GET    http://localhost:3000/fabricantes/<ID_BOSCH>/produtos                                   -> 200 lista produtos da Bosch
+  # DELETE http://localhost:3000/fabricantes/<ID_BOSCH>                                            -> 409 "Fabricante tem produtos"
+  ```
+
+---
+
 ## 🔄 Acompanhamento da Sprint
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula25/`, `aula26/`, etc.).
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula26/`, `aula27/`, etc.).
 
