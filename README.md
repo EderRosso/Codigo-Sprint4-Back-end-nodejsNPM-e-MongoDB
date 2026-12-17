@@ -2,7 +2,7 @@
 
 **Curso:** Programador Full-Stack — SENAI Canoas  
 **Professor:** Éder Oliveira de Rosso  
-**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 25 concluídas)
+**Status da Sprint:** 🟢 Em andamento (Aulas 01 a 26 concluídas)
 
 ---
 
@@ -79,6 +79,7 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 | **23** | 14/12/2026 | **CRUD: Atualização (`findByIdAndUpdate`, `$set`, `$inc` e `runValidators`)** | Atualização parcial com `PATCH`, `findByIdAndUpdate`, `$set`, `{ new: true, runValidators: true }`, `updateProdutoSchema` (`.partial().omit({ codigo: true })`), operador atômico `$inc` com alerta no `Logger`, comparação `PUT` (`findOneAndReplace`) vs `PATCH`, baixa segura com `findOneAndUpdate` + `$gte` e transição condicional de status em `Pedidos` (`pendente` → `enviado`) | [`aula23/`](./aula23) |
 | **24** | 15/12/2026 | **CRUD: Exclusão (`Hard Delete`, `Soft Delete` e Registros Órfãos)** | `findByIdAndDelete` com `@HttpCode(204)`, regras pré-exclusão (`404` inexistente, `403` `protegido: true`, `400` `estoque > 0`, `409` registro órfão via `pedidoModel.exists`), Soft Delete (`arquivar` com `ativo: false` + `excluidoEm` e `restaurar` com `$unset`), Hard vs Soft (LGPD), `GET /produtos/lixeira`, limpeza em lote (`deleteMany` > 30 dias) e soft delete em `Convidados` | [`aula24/`](./aula24) |
 | **25** | 16/12/2026 | **Relacionamentos e Populate (`ObjectId`, `ref` e `populate()`)** | Documento embutido (`garantia`) vs referência (`ObjectId` + `ref: Fabricante.name`), recurso `Fabricantes`, validação Regex de ObjectId no Zod (`/^[a-f0-9]{24}$/i`), `populate()` completo vs população seletiva (`populate('fabricante', 'nome')`), cuidados (N+1, `MissingSchemaError`), `GET /fabricantes/:id/produtos`, validação `404` de fabricante existente e bloqueio `409` na exclusão | [`aula25/`](./aula25) |
+| **26** | 17/12/2026 | **Middlewares do Mongoose (Hooks `pre`, `post` e `bcrypt`)** | Hooks `pre('save')` e `post('save')` no Schema (`function` vs arrow function), padronização automática de dados e geração de `slug`, hash irreversível com Salt usando `bcryptjs`, proteção contra "hash do hash" (`isModified('senha')`), dupla proteção de senha (`select: false` + remoção no `POST`), conferência com `.select('+senha')` + `bcrypt.compare()` e edição via `.save()` | [`aula26/`](./aula26) |
 
 ---
 
@@ -674,7 +675,34 @@ Cada aula do repositório possui sua própria pasta (`aula01/`, `aula02/`, ...) 
 
 ---
 
+### 🔹 [Aula 26 — Middlewares do Mongoose (Hooks `pre`, `post` e `bcrypt`)](./aula26)
+- **O que aprendemos:** Como automatizar regras de padronização, segurança de senhas e auditoria usando **Hooks (Middlewares)** do Mongoose:
+  - Diferença entre **`pre('save')`** (executa antes de gravar no banco) e **`post('save')`** (executa depois de gravar, ideal para logs e notificações), e por que hooks devem ser escritos sempre com **`function`** (nunca *arrow function*, que deixa `this` como `undefined`).
+  - Padronização automática no `ProdutoSchema` (`trim()`, `toUpperCase()` em `codigo` e geração automática de **`slug`** sem acentos, ex.: `"Óculos de proteção"` → `"oculos-de-protecao"`).
+  - Segurança de senhas com **hash irreversível + Salt aleatório** usando **`bcryptjs`** (`bcrypt.genSalt(10)` + `bcrypt.hash()`), protegido por **`if (!this.isModified('senha')) return;`** para impedir "hash do hash" ao editar outros campos.
+  - **Dupla proteção contra vazamento de senha:** `select: false` no `@Prop` (oculta `senha` de todos os `find()`) + remoção explícita do campo no retorno do `POST /usuarios` (nem o hash sai da API).
+  - Verificação de credenciais em `POST /usuarios/conferir` usando **`.select('+senha')`** + **`bcrypt.compare()`** (`200 OK` ou `401 Unauthorized`) e edição de nome com `.save()` comprovando o funcionamento de `isModified('senha')`.
+- **Estrutura e Arquivos:**
+  - `bloco2/`: `ProdutoSchema` com hooks `pre('save')` (`trim`, `codigo` maiúsculo e `slug` automático) e `post('save')` (log no terminal).
+  - `bloco3/`: `UsuariosModule` com `UsuarioSchema` (`select: false` na senha, `pre('save')` com `bcryptjs` + `isModified('senha')`, `post('save')` registrando novo acesso) e `POST`/`GET /usuarios` sem vazar senha nem hash.
+  - `bloco4/` *(Atividade "O Guardião de Acessos" + Desafio Extra "Testar a Senha")*: Projeto completo integrando `ProdutosModule` (hook de `slug`) e `UsuariosModule` (`POST /usuarios`, `GET /usuarios`, `POST /usuarios/conferir` com `.select('+senha')` + `bcrypt.compare` e `PATCH /usuarios/:id` via `.save()`).
+- **Como rodar:**
+  ```bash
+  cd aula26/bloco4
+  npm install
+  # Copie .env.example para .env e preencha sua DATABASE_URL do Atlas (terminando em /loja), depois rode:
+  npm run start:dev
+  # Testes no Thunder Client:
+  # POST  http://localhost:3000/produtos          Body: {"nome":" Óculos de proteção ","preco":22.9,"categoria":"EPI","codigo":"epi-206"} -> 201 com slug "oculos-de-protecao"
+  # POST  http://localhost:3000/usuarios          Body: {"nome":"Ana","email":"ana@senai.br","senha":"Senha123"}                           -> 201 SEM senha (confira o hash no Compass!)
+  # GET   http://localhost:3000/usuarios                                                                                                   -> 200 SEM senha
+  # POST  http://localhost:3000/usuarios/conferir Body: {"email":"ana@senai.br","senha":"Senha123"}                                        -> 200 { "mensagem": "Bem-vindo, Ana!" }
+  # PATCH http://localhost:3000/usuarios/<ID>     Body: {"nome":"Ana Paula"}                                                               -> 200 (senha continua valendo no /conferir!)
+  ```
+
+---
+
 ## 🔄 Acompanhamento da Sprint
 
-Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula26/`, `aula27/`, etc.).
+Este `README.md` é mantido sincronizado com o andamento da **Sprint 4** e atualizado a cada nova aula adicionada ao repositório (`aula27/`, `aula28/`, etc.).
 

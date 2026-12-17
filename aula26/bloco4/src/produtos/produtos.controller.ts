@@ -1,0 +1,26 @@
+// Bloco 4 - src/produtos/produtos.controller.ts: GET e POST /produtos
+import { Body, Controller, Get, Post, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { ZodValidationPipe } from '../pipes/zod-validation/zod-validation.pipe.js';
+import { ProdutosService } from './produtos.service.js';
+import { produtoSchema, type CreateProdutoDto } from './schemas/produto-zod.schema.js';
+
+@Controller('produtos')
+export class ProdutosController {
+  constructor(private readonly service: ProdutosService) {}
+
+  @Get()
+  listar() {
+    return this.service.listar();
+  }
+
+  @Post()
+  async criar(
+    @Body(new ZodValidationPipe(produtoSchema)) dados: CreateProdutoDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const novo = await this.service.criar(dados);
+    res.setHeader('Location', `/produtos/${novo._id}`);
+    return novo;
+  }
+}
